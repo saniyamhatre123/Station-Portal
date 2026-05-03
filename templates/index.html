@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <!-- Basic Metadata -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Station Portal | GIS Research Portal</title>
+
+    <!-- Stylesheets -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Merriweather:wght@300;400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Third-party Calendar Components (Flatpickr) -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+    <link rel="stylesheet" type="text/css" href="https://npmcdn.com/flatpickr/dist/themes/material_blue.css">
+    <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+</head>
+
+<body>
+    <!-- Modern Animated Background Elements -->
+    <div class="app-background">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app-section centered-layout">
+
+        <header class="main-header glass-header">
+            <h1 class="portal-title">Station Portal</h1>
+        </header>
+
+        <main class="dashboard">
+            <!-- Input Form Panel -->
+            <div class="panel form-panel glass-panel" id="formPanel">
+
+                <!-- Wizard Progress Tracker -->
+                <div class="wizard-header">
+                    <div class="wizard-progress" style="max-width: 400px; margin: 0 auto;">
+                        <div class="progress-step active" id="indicator-1">
+                            <span class="step-num">1</span>
+                            <span class="step-text">Dataset</span>
+                        </div>
+                        <div class="progress-line"></div>
+                        <div class="progress-step" id="indicator-2">
+                            <span class="step-num">2</span>
+                            <span class="step-text">Station Parameters</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Error Alert Box -->
+                <div id="wizardError" class="alert-error" style="display: none;">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span>Please complete all required fields before continuing.</span>
+                </div>
+
+                <form id="stationForm" enctype="multipart/form-data">
+                    <div class="wizard-body">
+
+                        <!-- STEP 1 -->
+                        <div class="wizard-step active" id="step-1">
+                            <div class="step-1-grid"
+                                style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; align-items: start;">
+
+                                <!-- LEFT COLUMN: Metrics, Date, Dropzone -->
+                                <div class="step-1-left">
+                                    <!-- Metrics Row -->
+                                    <div class="metrics-row" style="margin-bottom: 1.5rem;">
+                                        <div class="metric-card floating-card">
+                                            <span class="metric-label">Total Files</span>
+                                            <strong class="metric-value" id="metricTotalFiles">0</strong>
+                                        </div>
+                                        <div class="metric-card floating-card">
+                                            <span class="metric-label">Storage Used</span>
+                                            <strong class="metric-value" id="metricStorage">0 Bytes</strong>
+                                        </div>
+                                    </div>
+
+                                    <!-- Dropzone -->
+                                    <div class="dropzone" id="dropzoneArea"
+                                        style="padding: 2rem 1rem; margin-bottom: 0;">
+                                        <i class="fa-solid fa-arrow-up-from-bracket upload-icon-large"></i>
+                                        <h4>Drag & Drop files here</h4>
+                                        <p>or click to browse</p>
+                                        <button type="button" class="btn-select-file" id="btnSelectFile">Select
+                                            File</button>
+                                        <input type="file" id="fileInput" name="files" accept=".csv,.txt" multiple
+                                            style="display: none;">
+                                    </div>
+
+                                    <div class="upload-loader" id="uploadLoader"
+                                        style="display: none; margin-top: 1rem;">
+                                        <i class="fa-solid fa-circle-notch fa-spin"></i> Uploading securely...
+                                    </div>
+                                </div>
+
+                                <!-- RIGHT COLUMN: File Table -->
+                                <div class="step-1-right">
+                                    <div class="files-table-container"
+                                        style="height: 100%; min-height: 400px; display: flex; flex-direction: column;">
+                                        <div class="table-header-row">
+                                            <h3>My Files</h3>
+                                            <div class="header-actions" style="display: flex; gap: 1rem; align-items: center;">
+                                                <div class="search-wrapper" style="position: relative;">
+                                                    <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 0.9rem;"></i>
+                                                    <input type="text" id="fileSearch" placeholder="Search files..." style="padding: 0.5rem 0.5rem 0.5rem 2rem; border-radius: 6px; border: 1px solid var(--border-color); font-size: 0.9rem; width: 200px;">
+                                                </div>
+                                                <button type="button" class="btn-refresh" id="btnRefreshFiles"><i
+                                                        class="fa-solid fa-arrows-rotate"></i> Refresh</button>
+                                            </div>
+                                        </div>
+                                        <div class="table-responsive"
+                                            style="flex: 1; overflow-y: auto; max-height: 400px;">
+                                            <table class="files-table">
+                                                <thead>
+                                                    <tr>
+                                                        <th>Dataset Filename</th>
+                                                        <th>File Size</th>
+                                                        <th>Upload Timestamp</th>
+                                                        <th>Actions</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody id="uploadedFilesList">
+                                                    <!-- Rows injected by JS -->
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="step-actions"
+                                style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                                <button type="button" class="btn-primary next-btn" data-next="2"
+                                    style="width: 100%; justify-content: center; font-size: 1.2rem; padding: 1rem;">Continue
+                                    to Station Parameters <i class="fa-solid fa-arrow-right"></i></button>
+                            </div>
+                        </div>
+
+                        <!-- STEP 2: Station Parameters -->
+                        <div class="wizard-step" id="step-2">
+                            <div class="section-header">
+                                <h3><i class="fa-solid fa-sliders"></i> Station Parameters Selection</h3>
+                            </div>
+
+                            <!-- New Grid layout for Step 2 -->
+                            <div class="config-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 2rem;">
+
+                                <!-- Observation Date -->
+                                <div class="form-group full-width" style="grid-column: 1 / -1;">
+                                    <label for="dateInput"
+                                        style="font-size: 1.1rem; font-weight: 600; color: var(--primary);">Observation
+                                        Date</label>
+                                    <div class="input-with-icon">
+                                        <i class="fa-regular fa-calendar-days" style="font-size: 1.2rem;"></i>
+                                        <input type="text" id="dateInput" name="dateInput"
+                                            placeholder="Select Observation Date" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-group full-width">
+                                    <label for="stationType">Which Station Category (Type)</label>
+                                    <div class="input-with-icon dropdown-style">
+                                        <i class="fa-solid fa-train-tram"></i>
+                                        <input id="stationType" name="stationType"
+                                            placeholder="Search or select..." required autocomplete="off">
+                                    </div>
+                                </div>
+
+                                <div class="form-group full-width">
+                                    <label for="state">Region Station (State)</label>
+                                    <div class="input-with-icon dropdown-style">
+                                        <i class="fa-solid fa-map"></i>
+                                        <input id="state" name="state"
+                                            placeholder="Search or select..." required autocomplete="off" disabled>
+                                    </div>
+                                </div>
+
+                                <div class="form-group full-width">
+                                    <label for="city">Urban Center / City</label>
+                                    <div class="input-with-icon dropdown-style">
+                                        <i class="fa-solid fa-city"></i>
+                                        <input id="city" name="city" placeholder="Search or select..."
+                                            required autocomplete="off" disabled>
+                                    </div>
+                                </div>
+
+                                <div class="form-group full-width">
+                                    <label for="stationName">Specific Station Name</label>
+                                    <div class="input-with-icon dropdown-style">
+                                        <i class="fa-solid fa-location-dot"></i>
+                                        <input id="stationName" name="stationName"
+                                            placeholder="Search or select..." required autocomplete="off" disabled>
+                                    </div>
+                                </div>
+
+                            </div>
+
+                            <div class="step-actions split"
+                                style="margin-top: 2rem; border-top: 1px solid var(--border-color); padding-top: 1.5rem;">
+                                <button type="button" class="btn-secondary back-btn" data-back="1"><i
+                                        class="fa-solid fa-arrow-left"></i> Back</button>
+                                <button type="submit" id="runBtn" class="btn-primary"
+                                    style="font-size: 1.2rem; padding: 1rem 2rem;">
+                                    <span class="btn-text">Execute Analysis <i class="fa-solid fa-bolt"></i></span>
+                                    <div class="loader" id="btnLoader" style="display: none;"></div>
+                                </button>
+                            </div>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+            <!-- Execution Results Panel (Hidden by default) -->
+            <div class="panel results-panel glass-panel" id="resultsPanel" style="display: none;">
+                <div class="results-header">
+                    <div class="status-icon success">
+                        <i class="fa-solid fa-check"></i>
+                    </div>
+                    <h2
+                        style="font-family: 'Merriweather', serif; font-size: 2.6rem; color: #0f172a; margin-bottom: 0.5rem;">
+                        Process Successful</h2>
+                </div>
+
+                <div class="results-body" id="resultsBody">
+                    <!-- Dynamic content injected here via JS -->
+                </div>
+
+                <div class="results-footer">
+                    <button type="button" class="btn-secondary" id="resetBtn"><i class="fa-solid fa-rotate-left"></i>
+                        Process Another Dataset</button>
+                </div>
+            </div>
+
+            <!-- History Section (Hidden by default, shown after process) -->
+            <div class="panel history-panel glass-panel" id="historyPanel" style="margin-top: 3rem; display: none;">
+                <div class="section-header">
+                    <h3><i class="fa-solid fa-clock-rotate-left"></i> Analysis History</h3>
+                    <p>View and manage your previous processing records.</p>
+                </div>
+                <div class="history-list" id="historyList">
+                    <!-- History items injected here -->
+                    <div class="empty-history">No history records found.</div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+
+</html>
